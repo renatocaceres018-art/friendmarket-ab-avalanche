@@ -1,0 +1,15 @@
+{
+  "status": "PENDIENTE_DE_COMPLETAR_CON_DATOS_REALES",
+  "network": "Avalanche Fuji C-Chain",
+  "chainId": 43113,
+  "contractAddress": null,
+  "deploymentTx": null,
+  "creationTx": null,
+  "participationTxs": [],
+  "resolutionTx": null,
+  "claimTx": null,
+  "appUrlWithContract": null,
+  "publicGithubUrl": null,
+  "videoUrl": null,
+  "professorGuideReviewed": false
+}

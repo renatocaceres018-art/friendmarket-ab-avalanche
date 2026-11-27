@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+.openai/.tmp/
+artifacts/
+coverage/
+
+# Credenciales y configuración local
+.vercel/
+.openai/
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+.yarnrc.yml
+.DS_Store
+Thumbs.db
