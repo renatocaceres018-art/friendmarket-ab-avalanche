@@ -11,16 +11,37 @@ Una aplicación React/Vite conectada con ethers v6 a un contrato Solidity en Ava
 - Contrato compilado con Solidity 0.8.30, optimización 200, viaIR, EVM Shanghai.
 - 14 pruebas automatizadas aprobadas en Ganache (EVM local). Incluyen lecturas del mismo adaptador utilizado por React.
 - Interfaz revisada en navegador de escritorio y en viewport de 390 px: categorías, búsqueda, detalle, configuración, actividad y avisos sin wallet.
-- RPC público de Fuji verificado: chain ID 43113. Esto NO demuestra un despliegue del contrato.
-- El despliegue del contrato y la prueba completa con MetaMask en Fuji requieren la firma de una wallet del usuario con AVAX de prueba.
-- GitHub público requiere autenticación de la cuenta del usuario. El video queda por grabar con transacciones reales.
-- La publicación web y su URL se documentan en el registro de entrega que acompaña al ZIP.
+- Despliegue confirmado mediante consultas al RPC de Avalanche Fuji (chain ID 43113): transacción exitosa en el bloque 61733384, con valor enviado de 0 AVAX; solo se pagó gas de testnet.
+- El bytecode de creación de la transacción y el código desplegado coinciden exactamente con el artefacto de FriendMarket comprobado.
+- Web publicada en Vercel y código disponible en este repositorio público.
+- Pendientes: completar y documentar el ciclo de mercado con participantes y árbitro en Fuji, y grabar el video. Las 14 pruebas locales no sustituyen esa demostración.
+- Se reportó una alerta de MetaMask al conectar la wallet; su causa sigue sin confirmarse. La comprobación del despliegue no demuestra que la alerta fuera un falso positivo.
 
 Los ejemplos de la portada son ilustrativos y están marcados. Desaparecen al seleccionar un contrato. Los errores de RPC no se sustituyen por datos ficticios.
 
-## Demo publicada
+## Demo y despliegue confirmado
 
-https://friendmarket-ab-avalanche.vercel.app
+Estado actualizado el **27 de noviembre de 2026**.
+
+- [Abrir FriendMarket con el contrato del proyecto](https://friendmarket-ab-avalanche.vercel.app/?contract=0x7454B16082B4ED797A052fdC01a5aBD6e5FA0051).
+- [Web publicada](https://friendmarket-ab-avalanche.vercel.app).
+- [Repositorio público](https://github.com/renatocaceres018-art/friendmarket-ab-avalanche).
+
+| Dato | Valor |
+|---|---|
+| Red | Avalanche Fuji C-Chain |
+| Chain ID | `43113` |
+| Dirección del contrato | `0x7454B16082B4ED797A052fdC01a5aBD6e5FA0051` |
+| Transacción de despliegue | `0x154e1d868ad6a7aab055e1c42ba5eb57b7c60974c8cb79df3b0daf764358a3ed` |
+| Bloque | `61733384` |
+| Estado de la transacción | Exitosa (`status: 0x1`) |
+| Valor enviado | 0 AVAX; gas pagado con AVAX de prueba |
+
+[Ver transacción de despliegue en Snowtrace](https://testnet.snowtrace.io/tx/0x154e1d868ad6a7aab055e1c42ba5eb57b7c60974c8cb79df3b0daf764358a3ed) · [Ver contrato en Snowtrace](https://testnet.snowtrace.io/address/0x7454B16082B4ED797A052fdC01a5aBD6e5FA0051)
+
+**Para usar este proyecto no vuelvas a desplegar el contrato.** Abre el enlace configurado o pega la dirección anterior en **Configurar Fuji → Contrato existente en Fuji → Usar este contrato**. Todos los participantes deben usar la misma dirección. Las lecturas públicas no requieren firmar transacciones.
+
+La coincidencia del bytecode se comprobó consultando la red directamente; no implica que el código fuente esté verificado en Snowtrace ni constituye una auditoría de seguridad.
 
 ## Inicio rápido
 
@@ -43,7 +64,9 @@ npm run check:fuji  # confirma red y último bloque mediante RPC público
 
 `npm ci` instala las versiones exactas de `package-lock.json`. Ganache puede avisar que usa su implementación JavaScript en Node 24; las pruebas ejecutadas pasaron con esa alternativa. Ganache es solo una dependencia local de pruebas, nunca se incluye en la aplicación web.
 
-## Despliegue sin claves privadas
+## Despliegue de una instancia nueva (opcional)
+
+Estas instrucciones son para crear un espacio independiente. El contrato del proyecto ya está desplegado: usa la dirección indicada arriba para compartir sus mercados. Los pasos de participación siguientes describen el procedimiento, no una prueba completa ya realizada. Si MetaMask muestra una alerta de seguridad, revisa su causa antes de firmar y no desactives la protección para continuar.
 
 1. Instala MetaMask desde su sitio oficial. Prepara cuentas de prueba A y B y un árbitro C.
 2. Obtén AVAX de Fuji para gas desde el [faucet oficial](https://build.avax.network/console/primary-network/faucet). No compres AVAX de mainnet.
