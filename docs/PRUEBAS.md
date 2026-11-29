@@ -1,8 +1,10 @@
 # Pruebas ejecutadas y límites
 
+**Actualización 29/11/2026:** consulta [Core: verificación actual](CORE_VERIFICACION.md). Las 14 pruebas de esta revisión original se ejecutaron nuevamente junto a 11 de billeteras: 25 aprobadas. El contrato del proyecto ya está desplegado; no repetir el despliegue mencionado en el protocolo histórico de abajo.
+
 Entorno: Node 24.22.3, npm 11.19.1, Solidity 0.8.30, OpenZeppelin 5.4.0, Ganache 7.9.2, EVM Shanghai. Se compiló el contrato optimizado con viaIR. El adaptador de frontend se ejecuta con ethers 6.16.0 sobre la misma EVM local.
 
-Comandos: `npm run compile`, `npm test`, `npm run build`, `npm run check:fuji`. Resultado automatizado: **14 pruebas aprobadas, 0 fallidas**. Salida completa en `test-results.txt`. Es una ejecución local, no un hash público de Fuji.
+Comandos: `npm run compile`, `npm test`, `npm run build`, `npm run check:fuji`. Resultado automatizado: **14 pruebas aprobadas, 0 fallidas**. La salida se reproduce ejecutando `npm test`. Es una ejecución local, no un hash público de Fuji.
 
 | # | Escenario | Resultado |
 |---|---|---|
@@ -35,4 +37,4 @@ La consulta de solo lectura al RPC oficial respondió con chain ID 43113 y bloqu
 
 ## Pendiente de aceptación en Fuji
 
-Con MetaMask y cuentas del grupo: desplegar, registrar, crear, aportar con A/B, resolver con C y cobrar con el ganador desde la URL publicada. Comparar montos y eventos en Snowtrace. Probar cambio de cuenta/red, cancelación de firma y gas insuficiente con la extensión real. Verificar el código fuente en el explorador si la pauta lo exige. No se realizó auditoría, fuzzing exhaustivo ni pruebas de carga.
+Con Core o MetaMask y cuentas del grupo: usar el contrato existente, registrar si corresponde, crear, aportar con A/B, resolver con C y cobrar con el ganador desde la URL publicada. Comparar montos y eventos en Snowtrace. Probar cambio de cuenta/red, cancelación de firma y gas insuficiente con la extensión real. Verificar el código fuente en el explorador si la pauta lo exige. No se realizó auditoría, fuzzing exhaustivo ni pruebas de carga.

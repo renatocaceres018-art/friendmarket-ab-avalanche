@@ -15,6 +15,7 @@ export const FUJI = {
   rpcUrls: ["https://api.avax-test.network/ext/bc/C/rpc"],
   blockExplorerUrls: ["https://testnet.snowtrace.io"],
 };
+export const PROJECT_CONTRACT = "0x7454B16082B4ED797A052fdC01a5aBD6e5FA0051";
 export const EXPLORER = "https://testnet.snowtrace.io";
 export const CATEGORIES = [
   "Deportes",
@@ -33,7 +34,7 @@ export function readonlyProvider() {
 }
 export async function connectWallet(ethereum) {
   if (!ethereum)
-    throw Error("Abre esta página en un navegador con MetaMask instalada.");
+    throw Error("Instala y desbloquea la billetera seleccionada; luego recarga la página.");
   await ethereum.request({ method: "eth_requestAccounts" });
   const current = await ethereum.request({ method: "eth_chainId" });
   if (current.toLowerCase() !== FUJI.chainId) {
@@ -55,10 +56,23 @@ export async function connectWallet(ethereum) {
     }
   }
   const provider = new BrowserProvider(ethereum, "any");
-  if ((await provider.getNetwork()).chainId !== 43113n)
-    throw Error("Selecciona Avalanche Fuji (43113) en MetaMask.");
-  const signer = await provider.getSigner();
-  return { provider, signer, account: await signer.getAddress() };
+  try {
+    if ((await provider.getNetwork()).chainId !== 43113n)
+      throw Error("Selecciona Avalanche Fuji (43113) en tu billetera. En Core, activa Testnet Mode.");
+    const signer = await provider.getSigner();
+    return { provider, signer, account: await signer.getAddress(), eip1193: ethereum };
+  } catch (e) {
+    provider.destroy();
+    throw e;
+  }
+}
+// Re-read the selected extension before every write; never use the shared global.
+export async function assertWalletSession(wallet) {
+  const accounts = await wallet.eip1193.request({ method: "eth_accounts" });
+  const chain = await wallet.eip1193.request({ method: "eth_chainId" });
+  if (chain.toLowerCase() !== FUJI.chainId ||
+      accounts[0]?.toLowerCase() !== wallet.account.toLowerCase())
+    throw Error("La red o cuenta cambió. Conecta tu wallet nuevamente.");
 }
 export async function verifyContract(provider, address) {
   if (!isAddress(address))
@@ -197,7 +211,7 @@ const errors = {
 };
 export function friendlyError(e) {
   if (e.code === 4001 || e.code === "ACTION_REJECTED")
-    return "Cancelaste la solicitud en MetaMask. No se envió la transacción.";
+    return "Rechazaste la solicitud en tu billetera.";
   if (e.code === "INSUFFICIENT_FUNDS")
     return "Necesitas AVAX de Fuji para pagar el gas. Obtén AVAX de prueba en el faucet.";
   const s =

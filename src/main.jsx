@@ -38,7 +38,8 @@ import {
   Menu,
 } from "lucide-react";
 import {
-  FUJI,
+  PROJECT_CONTRACT,
+  assertWalletSession,
   EXPLORER,
   CATEGORIES,
   artifact,
@@ -52,6 +53,7 @@ import {
   friendlyError,
   makeShareLink,
 } from "./chain.mjs";
+import { WALLETS, discoverWallets, watchWallet } from "./wallets.mjs";
 import { demoMarkets } from "./demo.mjs";
 import "./styles.css";
 const provider = readonlyProvider();
@@ -87,7 +89,7 @@ const initialAddress = () =>
   new URLSearchParams(location.search).get("contract") ||
   import.meta.env.VITE_CONTRACT_ADDRESS ||
   safeGet("fm.contract") ||
-  "";
+  PROJECT_CONTRACT;
 const symbols = [Trophy, Globe2, GraduationCap, Tv, Users];
 function Logo() {
   return (
@@ -110,6 +112,7 @@ function App() {
   const [address, setAddress] = useState(initialAddress),
     [account, setAccount] = useState(""),
     [wallet, setWallet] = useState(null),
+    [connecting, setConnecting] = useState(false),
     [contract, setContract] = useState(null),
     [snapshot, setSnapshot] = useState(null),
     [error, setError] = useState(""),
@@ -126,6 +129,12 @@ function App() {
     [tick, setTick] = useState(Date.now()),
     [txs, setTxs] = useState([]),
     [menu, setMenu] = useState(false);
+  const walletDiscovery = useRef(null);
+  useEffect(() => {
+    const discovery = discoverWallets(window);
+    walletDiscovery.current = discovery;
+    return () => discovery.stop();
+  }, []);
   const generation = useRef(0),
     autoOpen = useRef(false),
     connectInProgress = useRef(false),
@@ -215,10 +224,11 @@ function App() {
     }
   }, [address]);
   useEffect(() => {
-    const eth = window.ethereum;
-    if (!eth?.on) return;
+    const eth = wallet?.eip1193;
+    if (!eth) return;
     const changed = () => {
       if (connectInProgress.current) return;
+      generation.current++;
       setWallet(null);
       setAccount("");
       setSnapshot(null);
@@ -228,30 +238,32 @@ function App() {
         text: "La cuenta o red cambió. Conecta nuevamente para usar esa wallet.",
       });
     };
-    eth.on("accountsChanged", changed);
-    eth.on("chainChanged", changed);
-    return () => {
-      eth.removeListener?.("accountsChanged", changed);
-      eth.removeListener?.("chainChanged", changed);
-    };
-  }, []);
+    return watchWallet(eth, changed);
+  }, [wallet]);
   const showError = (e) => setNotice({ type: "error", text: friendlyError(e) });
-  async function connect() {
+  function connect() {
+    if (busyRef.current || connectInProgress.current) return;
+    walletDiscovery.current?.request();
+    setModal((previous) => ({ type: "chooseWallet", returnTo: previous }));
+  }
+  async function connectSelected(choice) {
     if (busyRef.current || connectInProgress.current) return;
     connectInProgress.current = true;
+    setConnecting(true);
     try {
-      const w = await connectWallet(window.ethereum);
-      setWallet(w);
+      const selected = walletDiscovery.current?.get(choice.id);
+      const w = await connectWallet(selected);
+      await assertWalletSession(w);
+      setWallet({ ...w, name: choice.name });
       setAccount(w.account);
-      setNotice({
-        type: "success",
-        text: "Wallet conectada a Avalanche Fuji.",
-      });
-      if (!address) setModal({ type: "setup" });
+      setNotice({ type: "success", text: choice.name + " conectada a Avalanche Fuji." });
+      setModal((previous) => previous?.type === "chooseWallet"
+        ? previous.returnTo || (!address ? { type: "setup" } : null) : previous);
     } catch (e) {
       showError(e);
     } finally {
       connectInProgress.current = false;
+      setConnecting(false);
     }
   }
   function disconnect() {
@@ -273,13 +285,8 @@ function App() {
     setBusy(true);
     try {
       if (!wallet) throw Error("Conecta tu wallet para continuar.");
-      const accounts = await window.ethereum.request({
-        method: "eth_accounts",
-      });
-      const chain = await window.ethereum.request({ method: "eth_chainId" });
-      if (chain.toLowerCase() !== FUJI.chainId || !same(accounts[0], account))
-        throw Error("La red o cuenta cambió. Conecta tu wallet nuevamente.");
-      setNotice({ type: "pending", text: "Confirma en MetaMask: " + label });
+      await assertWalletSession(wallet);
+      setNotice({ type: "pending", text: "Confirma en " + wallet.name + ": " + label });
       const tx = await fn();
       setNotice({
         type: "pending",
@@ -925,7 +932,7 @@ function App() {
                   <h3>Conecta tu wallet</h3>
                   <p>Tu historial está asociado a tu dirección pública.</p>
                   <button className="primary" onClick={connect}>
-                    Conectar MetaMask
+                    Conectar wallet
                   </button>
                 </div>
               ) : !snapshot?.history.length ? (
@@ -1068,10 +1075,29 @@ function App() {
                   ? "Tu espacio en Avalanche Fuji"
                   : modal.type === "wallet"
                     ? "Tu wallet"
-                    : "Enlace para compartir"
+                    : modal.type === "chooseWallet"
+                      ? "Elige tu billetera"
+                      : "Enlace para compartir"
           }
-          close={() => !busy && setModal(null)}
+          close={() => !busy && !connecting && setModal(modal.type === "chooseWallet" ? modal.returnTo : null)}
         >
+          {modal.type === "chooseWallet" && (
+            <div className="form-stack">
+              <p>Conecta una extensión para usar Avalanche Fuji. Elige la cuenta de prueba que ya utilizabas para conservar tus créditos y participaciones.</p>
+              {WALLETS.map((choice) => (
+                <button key={choice.id} className="secondary full" disabled={connecting}
+                  onClick={() => connectSelected(choice)}>
+                  <Wallet size={18} />
+                  {connecting ? "Revisa tu billetera…" : choice.name}
+                </button>
+              ))}
+              <p className="muted">Si acabas de instalar una extensión, recarga esta página. En Core, activa Testnet Mode.</p>
+              <div className="info-box"><ShieldCheck size={19} /><p>Las aprobaciones ocurren en tu billetera. No ingreses claves ni frases de recuperación en FriendMarket y mantén sus protecciones activadas.</p></div>
+              <p className="muted">Instalación oficial: {WALLETS.map((choice, i) => (
+                <React.Fragment key={choice.id}>{i > 0 && " · "}<a href={choice.url} target="_blank" rel="noreferrer">{choice.name}</a></React.Fragment>
+              ))}</p>
+            </div>
+          )}
           {modal.type === "setup" && (
             <Setup
               address={address}
@@ -1165,6 +1191,7 @@ function App() {
                 <span />
                 Avalanche Fuji · 43113
               </span>
+              <b>{wallet?.name}</b>
               <div className="address-box">{account}</div>
               <div className="balance-panel compact">
                 <div>
@@ -1208,7 +1235,7 @@ function App() {
               </button>
               <p className="muted">
                 Puedes revocar el permiso del sitio desde las conexiones de
-                MetaMask.
+                {wallet?.name || "tu billetera"}.
               </p>
             </div>
           )}
@@ -1312,7 +1339,7 @@ function Setup({ address, account, busy, adopt, deploy, connect, onError }) {
           </p>
           {!account ? (
             <button className="secondary" onClick={connect}>
-              Conectar MetaMask
+              Conectar wallet
             </button>
           ) : (
             <b className="yes-text">{short(account)} conectada</b>
@@ -1351,7 +1378,7 @@ function Setup({ address, account, busy, adopt, deploy, connect, onError }) {
         <div>
           <h3>Despliega FriendMarket una sola vez</h3>
           <p>
-            El contrato compilado se enviará desde tu MetaMask. Firma con una
+            El contrato compilado se enviará desde tu billetera. Firma con una
             cuenta de prueba; el valor enviado es 0 AVAX y solo se paga gas de
             Fuji.
           </p>

@@ -6,6 +6,17 @@ Una aplicación React/Vite conectada con ethers v6 a un contrato Solidity en Ava
 
 **No maneja dinero real.** Los créditos no son ERC-20, no son transferibles ni canjeables. El contrato no acepta AVAX. Las transacciones necesitan AVAX de testnet exclusivamente para gas.
 
+## Core Wallet y MetaMask — actualización del 29 de noviembre de 2026
+
+**Conectar wallet** permite elegir **Core Wallet** o **MetaMask**. Core es compatible con las llamadas EIP-1193 existentes, pero el uso exclusivo de `window.ethereum` no garantizaba qué extensión atendía una solicitud. Se añadió descubrimiento EIP-6963 (Core: `app.core.extension`, MetaMask: `io.metamask`) y respaldo `window.avalanche` para Core. Conexión, validación de cuenta/red, eventos y firma utilizan el mismo proveedor elegido.
+
+La dirección del proyecto se utiliza por defecto si no hay URL, variable ni configuración local previa. Se conservan el contrato, ABI, bytecode, estilos, reglas y claves de almacenamiento local. No se desplegó ningún contrato en Fuji ni se enviaron transacciones durante esta actualización. Las instancias efímeras de las pruebas existen solamente en Ganache.
+
+- **[Guía paso a paso para Core Wallet](docs/CORE_WALLET.md)**: instalación, misma cuenta, Fuji, conexión y prueba manual.
+- **[Verificación de esta actualización](docs/CORE_VERIFICACION.md)**: pruebas realizadas, seguridad y límites.
+- 25 pruebas locales aprobadas: 14 escenarios existentes y 11 de billeteras, incluidos ciclos completos con proveedores simulados de Core y MetaMask.
+- Pendiente: aprobar conexiones y transacciones con las extensiones reales desde el navegador del usuario. El soporte implementado es para extensiones de escritorio; Core Mobile/WalletConnect queda fuera de este cambio.
+
 ## Estado comprobado
 
 - Contrato compilado con Solidity 0.8.30, optimización 200, viaIR, EVM Shanghai.
@@ -17,7 +28,7 @@ Una aplicación React/Vite conectada con ethers v6 a un contrato Solidity en Ava
 - Pendientes: completar y documentar el ciclo de mercado con participantes y árbitro en Fuji, y grabar el video. Las 14 pruebas locales no sustituyen esa demostración.
 - Se reportó una alerta de MetaMask al conectar la wallet; su causa sigue sin confirmarse. La comprobación del despliegue no demuestra que la alerta fuera un falso positivo.
 
-Los ejemplos de la portada son ilustrativos y están marcados. Desaparecen al seleccionar un contrato. Los errores de RPC no se sustituyen por datos ficticios.
+Los ejemplos del modo demo son ilustrativos y están marcados. La web ahora abre el contrato existente por defecto. Los errores de RPC no se sustituyen por datos ficticios.
 
 ## Demo y despliegue confirmado
 
@@ -54,7 +65,7 @@ npm test
 npm run dev
 ```
 
-Abre la URL indicada por Vite (normalmente `http://localhost:5173`) en un navegador con MetaMask. La app se puede explorar sin wallet. No abras `index.html` mediante `file://`.
+Abre la URL indicada por Vite (normalmente `http://localhost:5173`) en un navegador con Core Wallet o MetaMask. La app se puede explorar sin wallet. No abras `index.html` mediante `file://`.
 
 ```bash
 npm run build       # compila el contrato y genera dist/
@@ -76,7 +87,7 @@ Estas instrucciones son para crear un espacio independiente. El contrato del pro
 6. Comparte el enlace del mercado; incluye dirección del contrato e ID. B debe usar el mismo enlace.
 7. A y B participan, C resuelve después del cierre y el ganador reclama. Guarda los enlaces de Snowtrace.
 
-La dirección también puede configurarse en `.env` como `VITE_CONTRACT_ADDRESS=0x...` (solo una dirección pública) y reconstruyendo con `npm run build`. Sin variable, el usuario puede elegirla en la interfaz: prioridad URL > variable > configuración local. El enlace compartido permite usar el mismo contrato desde otro navegador sin editar código.
+La dirección también puede configurarse en `.env` como `VITE_CONTRACT_ADDRESS=0x...` (solo una dirección pública) y reconstruyendo con `npm run build`. Sin variable, el usuario puede elegirla en la interfaz: prioridad URL > variable > configuración local > contrato del proyecto. El enlace compartido permite usar el mismo contrato desde otro navegador sin editar código.
 
 ## Reglas
 
@@ -103,7 +114,7 @@ Ejemplo: A aporta 100 al Sí, B 300 al Sí, C 600 al No. Fondo 1.000. Gana Sí: 
 ```mermaid
 flowchart TD
   UI["React + Vite"] -->|Lecturas de un mismo bloque| RPC["RPC de Avalanche Fuji"]
-  UI -->|Solicitud de firma| Wallet["MetaMask"]
+  UI -->|Solicitud de firma| Wallet["Core Wallet / MetaMask"]
   Wallet -->|Transacción firmada| RPC
   RPC --> Contract["FriendMarket.sol"]
   Ref["Árbitro y evidencia externa"] --> Wallet
@@ -117,8 +128,9 @@ La interfaz y el hosting se pueden modificar. El contrato desplegado no tiene ad
 | Archivo | Responsabilidad |
 |---|---|
 | `contracts/FriendMarket.sol` | Registro, reglas, saldos, permisos, reparto y reembolsos |
-| `src/main.jsx` | Pantallas React, formularios, firma, confirmaciones, modales y despliegue desde MetaMask |
+| `src/main.jsx` | Pantallas React, formularios, firma, confirmaciones, modales y despliegue desde la billetera seleccionada |
 | `src/chain.mjs` | Red Fuji, ethers, verificación de código, lecturas coherentes, conversión de datos y errores |
+| `src/wallets.mjs` | Descubrimiento de Core/MetaMask y sus eventos; sin librerías adicionales |
 | `src/demo.mjs` | Ejemplos visuales; nunca se confunden con el registro real |
 | `src/styles.css` | Identidad visual, accesibilidad y diseño adaptable |
 | `src/generated/FriendMarket.json` | ABI y bytecode generados del contrato; no editar a mano |
