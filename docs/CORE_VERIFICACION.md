@@ -6,7 +6,7 @@ Se revisaron el contexto recuperado de los chats anteriores, el repositorio actu
 
 Se agregó un selector dentro de los modales existentes, descubrimiento EIP-6963, respaldo `window.avalanche` y una sesión ligada al proveedor elegido. Los textos de firma identifican la billetera seleccionada. Se mantienen Fuji 43113 y el contrato `0x7454B16082B4ED797A052fdC01a5aBD6e5FA0051`, ahora también valor por defecto para visitas nuevas. URL, variable y configuración previa conservan prioridad.
 
-Sin cambios en Solidity, ABI, bytecode, dependencias o CSS. Sin despliegues de contratos ni firmas en Fuji. Se mantiene la función preexistente de despliegue para no eliminar funcionalidades, pero no debe utilizarse para este proyecto.
+Sin cambios en Solidity, ABI, bytecode, versiones de dependencias o CSS. Se corrigió únicamente la marca `optional` de fsevents (dependencia de macOS de Ganache) en el lockfile: npm 10 en GitHub Actions la trataba como obligatoria en Linux y fallaba con EBADPLATFORM antes de ejecutar pruebas. Sin despliegues de contratos ni firmas en Fuji. Se mantiene la función preexistente de despliegue para no eliminar funcionalidades, pero no debe utilizarse para este proyecto.
 
 ## Pruebas realizadas
 
